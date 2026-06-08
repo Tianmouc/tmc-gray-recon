@@ -1,0 +1,33 @@
+# TMC-gray-recon 配置
+# SD → 灰度图重建
+
+# 数据
+data_root: "/data1/lyh/TMC-DR-HDR-SD160x160"
+split_file: null        # null=自动扫描全部目录，或指定 json 文件
+norm_anchor: 1.0
+crop_size: null         # null=不裁剪，或 [320, 640]
+
+# 模型
+embeddim: 64
+num_scales: 4
+use_cbam: true
+multi_channel: true
+enable_norm: false
+pretrained_ckpt: null   # 预训练权重路径，null=从头训练
+
+# 训练
+batch_size: 32
+val_batch_size: 4
+learning_rate: 0.001
+weight_decay: 0.0001
+epochs: 100
+num_workers: 4
+grad_accumulation_steps: 1
+use_amp: true
+
+# 损失
+l1_weight: 1.0
+ssim_weight: 1.0
+
+# 验证
+val_interval: 1
