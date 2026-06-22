@@ -60,7 +60,10 @@ def train(config):
     # Checkpoints dir (Weights and Configs)
     ckpt_dir = os.path.join("ckpts_tmp", timestamp)
     os.makedirs(ckpt_dir, exist_ok=True)
-    shutil.copy("config.yaml", os.path.join(ckpt_dir, "config.yaml"))
+    # 配置文件现在在根目录的 config/ 下
+    config_path = os.path.join(os.path.dirname(__file__), "..", "config", "config.yaml")
+    if os.path.exists(config_path):
+        shutil.copy(config_path, os.path.join(ckpt_dir, "config.yaml"))
 
     # Dataset
     split_file = config.get("split_file", None)
@@ -296,6 +299,12 @@ def train(config):
 
 
 if __name__ == "__main__":
-    with open("config.yaml", "r") as f:
+    # 配置文件现在在根目录的 config/ 下
+    config_path = os.path.join(os.path.dirname(__file__), "..", "config", "config.yaml")
+    if not os.path.exists(config_path):
+        # 尝试当前目录
+        config_path = "config.yaml"
+        
+    with open(config_path, "r") as f:
         config = yaml.safe_load(f)
     train(config)

@@ -14,38 +14,31 @@ os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
 
 def upsample_sd(sd, sensor_height=320, sensor_width=640):
     """
-    Upsample SD from 160x160 to target resolution using TianmouCV cross-conv.
-    Input sd shape: (B, T, C, H, W) where H,W = 160,160
-    Output shape: (B, T, C, sensor_height, sensor_width)
+    Upsample SD data to target resolution by converting to Ix and Iy (SD2XY).
+    Input sd shape: (B, T, C, H, W) or (T, C, H, W) where C=2, H,W=160,160
+    Output shape: (B, T, 2, sensor_height, sensor_width) where 2 channels are Ix, Iy
     """
     original_dim = sd.dim()
     if original_dim == 4:  # (T, C, H, W)
         sd = sd.unsqueeze(0)  # (1, T, C, H, W)
 
     B, T, C, H, W = sd.shape
-    sd_upsampled = []
-    for b in range(B):
-        # upsample_cross_conv expects (C, T, H, W)
-        sd_batch = sd[b].permute(1, 0, 2, 3)  # (C, T, H, W)
+    # Flatten Batch and Time dimensions for SD2XY
+    sd_flat = sd.reshape(B * T, C, H, W)
 
-        # Apply cross conv upsampling: 160x160 -> 160x320 (checkerboard expansion)
-        sd_expand = upsample_cross_conv(sd_batch)  # (C, T, H, 2W)
+    # SD2XY converts raw SD [B*T, 2, H, W] to Ix, Iy [B*T, H, 2W]
+    # This preserves the physical meaning of the directional derivatives.
+    sdx, sdy = SD2XY(sd_flat)
 
-        # Bilinear interpolation to full resolution
-        # F.interpolate expects (N, C_in, H, W), so we need to reshape
-        C_e, T_e, H_e, W_e = sd_expand.shape
-        # Reshape (C, T, H, W) -> (C*T, 1, H, W) for independent interpolation
-        sd_flat = sd_expand.reshape(C_e * T_e, 1, H_e, W_e)
-        sd_full = F.interpolate(sd_flat, size=(sensor_height, sensor_width),
-                                mode="bilinear", align_corners=False)
-        # Reshape back: (C*T, 1, H_out, W_out) -> (C, T, H_out, W_out)
-        sd_full = sd_full.reshape(C_e, T_e, sensor_height, sensor_width)
+    # Concatenate Ix and Iy on the channel dimension: [B*T, 2, H, 2W]
+    ixy = torch.stack([sdx, sdy], dim=1)
 
-        # Permute back to (T, C, sensor_height, sensor_width)
-        sd_upsampled.append(sd_full.permute(1, 0, 2, 3))
+    # Bilinear interpolation to final sensor resolution
+    ixy_up = F.interpolate(ixy, size=(sensor_height, sensor_width),
+                           mode="bilinear", align_corners=False)
 
-    res = torch.stack(sd_upsampled, dim=0)  # (B, T, C, sensor_height, sensor_width)
-    res = res.to(sd.device)
+    # Reshape back to original batch/time structure
+    res = ixy_up.reshape(B, T, 2, sensor_height, sensor_width)
 
     if original_dim == 4:
         return res.squeeze(0)

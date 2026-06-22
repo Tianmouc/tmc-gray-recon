@@ -8,7 +8,7 @@ norm_anchor: 1.0
 crop_size: null         # null=不裁剪，或 [320, 640]
 
 # 模型
-embeddim: 64
+embeddim: 128
 num_scales: 4
 use_cbam: true
 multi_channel: true
