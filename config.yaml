@@ -1,0 +1,23 @@
+data_root: /data/lyh/tianmoucv-debug-tmp/cache/tutorial_data/gray_recon_smoke
+split_file: null
+norm_anchor: 1.0
+crop_size:
+- 320
+- 640
+embeddim: 16
+num_scales: 2
+use_cbam: false
+multi_channel: true
+enable_norm: false
+pretrained_ckpt: null
+batch_size: 1
+val_batch_size: 1
+learning_rate: 0.001
+weight_decay: 0.0001
+epochs: 1
+num_workers: 0
+grad_accumulation_steps: 1
+use_amp: false
+l1_weight: 1.0
+ssim_weight: 0.0
+val_interval: 1
