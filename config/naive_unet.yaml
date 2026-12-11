@@ -13,10 +13,10 @@ num_scales: 4
 use_cbam: true
 multi_channel: true
 enable_norm: false
-pretrained_ckpt: null   # 预训练权重路径，null=从头训练
+pretrained_ckpt: ./ckpts_tmp/2026-06-22_16-50-38/best_model.pth   # 预训练权重路径，null=从头训练
 
 # 训练
-batch_size: 32
+batch_size: 36
 val_batch_size: 4
 learning_rate: 0.001
 weight_decay: 0.0001

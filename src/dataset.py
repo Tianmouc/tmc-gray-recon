@@ -103,7 +103,23 @@ class SDGrayDataset(Dataset):
             samples = split_info.get(mode, [])
             print(f"Loaded {len(samples)} samples for {mode} from {split_file}")
         else:
-            samples = sorted([d for d in os.listdir(root_dir) if os.path.isdir(os.path.join(root_dir, d))])
+            all_samples = sorted([d for d in os.listdir(root_dir) if os.path.isdir(os.path.join(root_dir, d))])
+            
+            # Deterministic split: 90% train, 10% test
+            num_total = len(all_samples)
+            num_train = int(num_total * 0.9)
+            
+            # Use a fixed seed for consistent split across runs
+            import random as py_random
+            rng = py_random.Random(42)
+            rng.shuffle(all_samples)
+            
+            if mode == "train":
+                samples = all_samples[:num_train]
+            else:
+                samples = all_samples[num_train:]
+            
+            print(f"Auto split: {len(samples)} samples for {mode} (Total: {num_total})")
 
         # Validate
         valid = []
@@ -204,6 +220,8 @@ def calculate_psnr(img1, img2, data_range=1.0):
     return (10 * torch.log10(data_range ** 2 / mse)).item()
 
 
+_SSIM_WINDOW_CACHE = {}
+
 def calculate_ssim(img1, img2, window_size=11, data_range=1.0):
     """Simple SSIM for 1-channel images [B, 1, H, W]"""
     C1 = (0.01 * data_range) ** 2
@@ -218,7 +236,13 @@ def calculate_ssim(img1, img2, window_size=11, data_range=1.0):
         g = g / g.sum()
         return g.unsqueeze(0) * g.unsqueeze(1)
 
-    win = _gaussian_window(window_size).unsqueeze(0).unsqueeze(0).to(img1.device)
+    # Use cache to avoid repeated creation and move to GPU
+    cache_key = (window_size, img1.device, img1.dtype)
+    if cache_key not in _SSIM_WINDOW_CACHE:
+        win = _gaussian_window(window_size).unsqueeze(0).unsqueeze(0).to(device=img1.device, dtype=img1.dtype)
+        _SSIM_WINDOW_CACHE[cache_key] = win
+    else:
+        win = _SSIM_WINDOW_CACHE[cache_key]
 
     mu1 = conv2d(img1, win, padding=window_size // 2)
     mu2 = conv2d(img2, win, padding=window_size // 2)

@@ -25,4 +25,5 @@ export CUDA_VISIBLE_DEVICES=4,5,6,7
 export PYTHONPATH=$PYTHONPATH:$(pwd)/src
 
 echo "Using config: $CONFIG"
-python -u src/train.py "$CONFIG"
+# 使用 torchrun 启动 DDP 训练，nproc_per_node 为 4
+torchrun --nproc_per_node=4 src/train.py "$CONFIG"

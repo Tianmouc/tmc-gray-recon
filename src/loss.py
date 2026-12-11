@@ -3,6 +3,14 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 
+def normalize_tensor(x):
+    """Normalize tensor to [0, 1] per sample."""
+    b = x.shape[0]
+    x_min = x.view(b, -1).min(dim=1)[0].view(b, 1, 1, 1)
+    x_max = x.view(b, -1).max(dim=1)[0].view(b, 1, 1, 1)
+    return (x - x_min) / (x_max - x_min + 1e-8)
+
+
 class GrayReconLoss(nn.Module):
     """
     Loss for SD→Gray reconstruction.
@@ -18,15 +26,8 @@ class GrayReconLoss(nn.Module):
     def forward(self, pred, target):
         # pred, target: [B, 1, H, W]
         
-        # Normalize both to [0, 1] per sample to handle exposure gap
-        def normalize(x):
-            b = x.shape[0]
-            x_min = x.view(b, -1).min(dim=1)[0].view(b, 1, 1, 1)
-            x_max = x.view(b, -1).max(dim=1)[0].view(b, 1, 1, 1)
-            return (x - x_min) / (x_max - x_min + 1e-8)
-
-        pred_n = normalize(pred)
-        target_n = normalize(target)
+        pred_n = normalize_tensor(pred)
+        target_n = normalize_tensor(target)
 
         # L1 loss on normalized images
         loss_l1 = self.l1(pred_n, target_n)
